@@ -18,5 +18,10 @@ This document records engineering choices made autonomously while building Campu
 - When running against local MongoDB (without Atlas Search), the matching and search services detect `$vectorSearch` unavailability and transparently fall back to bounded in-process cosine similarity over candidate items.
 
 ## 5. Image Similarity Rescaling
-- Raw CLIP cosine similarity between unrelated photos often sits around `0.15–0.30` while near-duplicates sit around `0.75–0.98`.
-- We apply a configurable linear map (`CLIP_SIM_MIN=0.20`, `CLIP_SIM_MAX=0.90`, clamped to `[0, 1]`) so unrelated images map near `0` and near-duplicates map near `1`, matching Section 4.2 of the PRD.
+- Raw `clip-ViT-B-32` cosine similarity between photos sits in a compressed upper band (`~0.65–0.98` for distinct vs near-identical objects).
+- We apply a configurable linear map (`CLIP_SIM_MIN=0.65`, `CLIP_SIM_MAX=0.98`, clamped to `[0, 1]`) so unrelated images map near `0` and near-duplicates map near `1`, matching Section 4.2 of the PRD while avoiding false 100% scores.
+
+## 6. Server Module System & Auth Refresh Deduplication
+- `server/` uses CommonJS (`"type": "commonjs"`) for frictionless Jest + Supertest + Mongoose + Express compatibility without experimental ESM VM flags.
+- `client/` deduplicates the initial `/auth/refresh` call with a module-level in-flight promise and a non-sensitive `localStorage` session hint so React 18 StrictMode double-mounts never trigger concurrent refresh-token rotation races.
+
