@@ -5,6 +5,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { api, getAccessToken, SERVER_ORIGIN, setAccessToken, setAuthFailureHandler } from '../lib/api';
 
 const AuthContext = createContext(null);
+let initialRefreshPromise = null;
 
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
@@ -14,14 +15,24 @@ export function AuthProvider({ children }) {
   const clearSession = useCallback(() => {
     setAccessToken(null);
     setUser(null);
+    localStorage.removeItem('campuslens-has-session');
   }, []);
 
   useEffect(() => {
     setAuthFailureHandler(clearSession);
+    if (!localStorage.getItem('campuslens-has-session')) {
+      setLoading(false);
+      return undefined;
+    }
     let mounted = true;
     (async () => {
       try {
-        const { data } = await api.post('/auth/refresh');
+        if (!initialRefreshPromise) {
+          initialRefreshPromise = api.post('/auth/refresh').finally(() => {
+            initialRefreshPromise = null;
+          });
+        }
+        const { data } = await initialRefreshPromise;
         if (mounted) {
           setAccessToken(data.accessToken);
           setUser(data.user);
@@ -67,6 +78,7 @@ export function AuthProvider({ children }) {
 
   const login = async (credentials) => {
     const { data } = await api.post('/auth/login', credentials);
+    localStorage.setItem('campuslens-has-session', '1');
     setAccessToken(data.accessToken);
     setUser(data.user);
     return data.user;
@@ -74,6 +86,7 @@ export function AuthProvider({ children }) {
 
   const register = async (payload) => {
     const { data } = await api.post('/auth/register', payload);
+    localStorage.setItem('campuslens-has-session', '1');
     setAccessToken(data.accessToken);
     setUser(data.user);
     return data.user;

@@ -33,7 +33,7 @@ export default function Navbar() {
   const unread = notifData?.unreadCount || 0;
 
   const navLinkClass = ({ isActive }) =>
-    `px-3 py-2 rounded-lg text-sm font-medium transition-colors ${
+    `whitespace-nowrap px-2.5 py-2 rounded-lg text-sm font-medium transition-colors ${
       isActive
         ? 'bg-blue-50 text-blue-700 dark:bg-blue-950/60 dark:text-blue-300'
         : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100 dark:text-slate-300 dark:hover:text-white dark:hover:bg-slate-800'
@@ -55,7 +55,7 @@ export default function Navbar() {
             <span>CampusLens</span>
           </Link>
 
-          <nav className="hidden md:flex items-center gap-1" aria-label="Primary">
+          <nav className="hidden lg:flex items-center gap-1" aria-label="Primary">
             <NavLink to="/browse" className={navLinkClass}>
               <span className="inline-flex items-center gap-1.5">
                 <Search className="h-4 w-4" /> Browse
@@ -113,7 +113,7 @@ export default function Navbar() {
               </Link>
 
               <div className="hidden sm:flex items-center gap-2 pl-2 border-l border-slate-200 dark:border-slate-800">
-                <span className="text-sm font-medium text-slate-700 dark:text-slate-200">
+                <span className="whitespace-nowrap text-sm font-medium text-slate-700 dark:text-slate-200">
                   {user.name}
                 </span>
                 <button
@@ -146,7 +146,7 @@ export default function Navbar() {
             type="button"
             onClick={() => setMenuOpen((o) => !o)}
             aria-label="Toggle navigation menu"
-            className="rounded-lg p-2 text-slate-600 hover:bg-slate-100 md:hidden dark:text-slate-300 dark:hover:bg-slate-800"
+            className="rounded-lg p-2 text-slate-600 hover:bg-slate-100 lg:hidden dark:text-slate-300 dark:hover:bg-slate-800"
           >
             {menuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
           </button>
@@ -154,7 +154,7 @@ export default function Navbar() {
       </div>
 
       {menuOpen && (
-        <div className="border-t border-slate-200 bg-white px-4 py-3 space-y-1 md:hidden dark:border-slate-800 dark:bg-slate-950">
+        <div className="border-t border-slate-200 bg-white px-4 py-3 space-y-1 lg:hidden dark:border-slate-800 dark:bg-slate-950">
           <NavLink to="/browse" onClick={() => setMenuOpen(false)} className={navLinkClass}>
             Browse &amp; Search
           </NavLink>

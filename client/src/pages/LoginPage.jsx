@@ -18,6 +18,7 @@ export default function LoginPage() {
   const navigate = useNavigate();
   const location = useLocation();
   const [submitting, setSubmitting] = useState(false);
+  const [serverError, setServerError] = useState('');
 
   const from = location.state?.from || '/dashboard';
 
@@ -31,12 +32,15 @@ export default function LoginPage() {
 
   const onSubmit = async (values) => {
     setSubmitting(true);
+    setServerError('');
     try {
       await login(values);
       toast.success('Welcome back!');
       navigate(from, { replace: true });
     } catch (err) {
-      toast.error(getErrorMessage(err, 'Invalid credentials'));
+      const msg = getErrorMessage(err, 'Invalid credentials');
+      setServerError(msg);
+      toast.error(msg);
     } finally {
       setSubmitting(false);
     }
@@ -51,6 +55,14 @@ export default function LoginPage() {
         </p>
 
         <form onSubmit={handleSubmit(onSubmit)} className="mt-6 space-y-4">
+          {serverError && (
+            <div
+              role="alert"
+              className="rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-sm text-rose-700 dark:border-rose-900/50 dark:bg-rose-950/40 dark:text-rose-300"
+            >
+              {serverError}
+            </div>
+          )}
           <div>
             <label htmlFor="email" className="block text-sm font-medium">
               Campus email

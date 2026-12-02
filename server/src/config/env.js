@@ -7,7 +7,7 @@ dotenv.config({ path: path.resolve(process.cwd(), '.env') });
 const envSchema = z.object({
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
   PORT: z.coerce.number().int().positive().default(5000),
-  CLIENT_URL: z.string().default('http://localhost:5173'),
+  CLIENT_URL: z.string().default('http://localhost:5173,http://127.0.0.1:5173'),
   TRUST_PROXY: z
     .union([z.boolean(), z.string()])
     .transform((v) => v === true || v === 'true' || v === '1')
@@ -40,8 +40,8 @@ const envSchema = z.object({
   MATCH_WEIGHT_TEXT: z.coerce.number().min(0).max(1).default(0.3),
   MATCH_WEIGHT_CATEGORY: z.coerce.number().min(0).max(1).default(0.1),
   MATCH_WEIGHT_ZONE: z.coerce.number().min(0).max(1).default(0.05),
-  CLIP_SIM_MIN: z.coerce.number().min(-1).max(1).default(0.2),
-  CLIP_SIM_MAX: z.coerce.number().min(-1).max(1).default(0.9),
+  CLIP_SIM_MIN: z.coerce.number().min(-1).max(1).default(0.65),
+  CLIP_SIM_MAX: z.coerce.number().min(-1).max(1).default(0.98),
   MATCH_STRONG_THRESHOLD: z.coerce.number().min(0).max(1).default(0.7),
   MATCH_POSSIBLE_THRESHOLD: z.coerce.number().min(0).max(1).default(0.55),
 

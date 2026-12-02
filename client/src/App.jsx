@@ -102,7 +102,7 @@ export default function App() {
           <BrowserRouter>
             <AppRoutes />
           </BrowserRouter>
-          <Toaster position="top-right" />
+          <Toaster position="bottom-right" toastOptions={{ duration: 4000 }} />
         </AuthProvider>
       </ThemeProvider>
     </QueryClientProvider>

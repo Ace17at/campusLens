@@ -18,6 +18,7 @@ export default function RegisterPage() {
   const { register: registerAccount } = useAuth();
   const navigate = useNavigate();
   const [submitting, setSubmitting] = useState(false);
+  const [serverError, setServerError] = useState('');
 
   const {
     register,
@@ -29,12 +30,15 @@ export default function RegisterPage() {
 
   const onSubmit = async (values) => {
     setSubmitting(true);
+    setServerError('');
     try {
       await registerAccount(values);
       toast.success('Account created!');
       navigate('/dashboard', { replace: true });
     } catch (err) {
-      toast.error(getErrorMessage(err, 'Registration failed'));
+      const msg = getErrorMessage(err, 'Registration failed');
+      setServerError(msg);
+      toast.error(msg);
     } finally {
       setSubmitting(false);
     }
@@ -49,6 +53,14 @@ export default function RegisterPage() {
         </p>
 
         <form onSubmit={handleSubmit(onSubmit)} className="mt-6 space-y-4">
+          {serverError && (
+            <div
+              role="alert"
+              className="rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-sm text-rose-700 dark:border-rose-900/50 dark:bg-rose-950/40 dark:text-rose-300"
+            >
+              {serverError}
+            </div>
+          )}
           <div>
             <label htmlFor="name" className="block text-sm font-medium">
               Full name
