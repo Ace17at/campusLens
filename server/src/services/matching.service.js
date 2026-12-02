@@ -2,6 +2,7 @@ const Item = require('../models/Item');
 const Match = require('../models/Match');
 const { env } = require('../config/env');
 const { logger } = require('../utils/logger');
+const { notifyUser } = require('./notifications.service');
 
 function cosineSimilarity(vecA, vecB) {
   if (!Array.isArray(vecA) || !Array.isArray(vecB) || vecA.length === 0 || vecA.length !== vecB.length) {
@@ -244,6 +245,35 @@ async function findAndPersistMatchesForItem(sourceItem) {
         tier: result.tier,
       });
       createdOrUpdated.push(match);
+
+      // Notify both reporters of the newly discovered match
+      const lostTitle = sourceItem.type === 'lost' ? sourceItem.title : candidate.title;
+      const foundTitle = sourceItem.type === 'found' ? sourceItem.title : candidate.title;
+      const notifyPayload = {
+        matchId: match._id,
+        lostItemId,
+        foundItemId,
+        tier: result.tier,
+        score: result.scores.total,
+        lostTitle,
+        foundTitle,
+      };
+      await Promise.allSettled([
+        notifyUser({
+          userId: sourceItem.reporter,
+          type: 'match_found',
+          payload: { ...notifyPayload, itemId: sourceItem._id },
+          emailSubject: `CampusLens: Possible match found for "${sourceItem.title}"`,
+          emailText: `We found a ${result.tier} match (${Math.round(result.scores.total * 100)}%) for your report "${sourceItem.title}".`,
+        }),
+        notifyUser({
+          userId: candidate.reporter,
+          type: 'match_found',
+          payload: { ...notifyPayload, itemId: candidate._id },
+          emailSubject: `CampusLens: Possible match found for "${candidate.title}"`,
+          emailText: `We found a ${result.tier} match (${Math.round(result.scores.total * 100)}%) for your report "${candidate.title}".`,
+        }),
+      ]);
     }
 
     if (candidate.status === 'open') {

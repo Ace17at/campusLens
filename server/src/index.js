@@ -4,11 +4,13 @@ const { connectDb, disconnectDb } = require('./config/db');
 const { env } = require('./config/env');
 const { logger } = require('./utils/logger');
 const { startScheduler } = require('./jobs/scheduler');
+const { initSocket } = require('./services/notifications.service');
 
 async function start() {
   await connectDb();
   const app = createApp();
   const server = http.createServer(app);
+  initSocket(server);
   const stopScheduler = startScheduler();
 
   server.listen(env.PORT, () => {

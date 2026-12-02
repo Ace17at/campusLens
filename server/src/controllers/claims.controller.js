@@ -7,6 +7,7 @@ const { env } = require('../config/env');
 const { logger } = require('../utils/logger');
 const mlClient = require('../services/mlClient.service');
 const { cosineSimilarity } = require('../services/matching.service');
+const { notifyUser } = require('../services/notifications.service');
 
 const createClaimSchema = z.object({
   answer: z.string().trim().min(3).max(1000),
@@ -103,6 +104,20 @@ async function submitClaim(req, res, next) {
         populate: { path: 'reporter', select: 'name email role' },
       })
       .populate('claimant', 'name email role');
+
+    await notifyUser({
+      userId: item.reporter,
+      type: 'claim_submitted',
+      payload: {
+        claimId: claim._id,
+        itemId: item._id,
+        itemTitle: item.title,
+        claimStatus: claim.status,
+        similarity: claim.similarity,
+      },
+      emailSubject: `CampusLens: New claim on "${item.title}"`,
+      emailText: `A student submitted a verification claim on "${item.title}" (status: ${claim.status}).`,
+    });
 
     res.status(existing ? 200 : 201).json({
       claim: populated,
@@ -204,6 +219,20 @@ async function reviewClaim(req, res, next) {
         select: '-imageEmbedding -textEmbedding',
       })
       .populate('claimant', 'name email role');
+
+    await notifyUser({
+      userId: claim.claimant,
+      type: 'claim_reviewed',
+      payload: {
+        claimId: claim._id,
+        itemId: claim.item._id,
+        itemTitle: claim.item.title,
+        status: claim.status,
+        reviewNote: claim.reviewNote,
+      },
+      emailSubject: `CampusLens: Your claim on "${claim.item.title}" was ${claim.status}`,
+      emailText: `Your claim on "${claim.item.title}" was marked ${claim.status}.`,
+    });
 
     return res.status(200).json({ claim: updated });
   } catch (err) {
