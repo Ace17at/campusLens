@@ -6,6 +6,7 @@ const { httpLogger } = require('./utils/logger');
 const { applySecurityMiddleware, apiLimiter } = require('./middleware/security');
 const { errorHandler, notFoundHandler } = require('./middleware/errorHandler');
 const authRoutes = require('./routes/auth.routes');
+const itemsRoutes = require('./routes/items.routes');
 const healthRoutes = require('./routes/health.routes');
 
 function createApp() {
@@ -31,6 +32,7 @@ function createApp() {
   // API v1 routes
   app.use('/api/v1', apiLimiter);
   app.use('/api/v1/auth', authRoutes);
+  app.use('/api/v1/items', itemsRoutes);
 
   app.use(notFoundHandler);
   app.use(errorHandler);

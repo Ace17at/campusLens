@@ -75,6 +75,10 @@ const itemSchema = new mongoose.Schema(
       select: false,
       default: [],
     },
+    hasHiddenDetail: {
+      type: Boolean,
+      default: false,
+    },
     status: {
       type: String,
       enum: ['open', 'matched', 'claimed', 'returned', 'closed', 'expired'],
