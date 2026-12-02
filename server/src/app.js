@@ -9,6 +9,7 @@ const authRoutes = require('./routes/auth.routes');
 const itemsRoutes = require('./routes/items.routes');
 const matchesRoutes = require('./routes/matches.routes');
 const searchRoutes = require('./routes/search.routes');
+const claimsRoutes = require('./routes/claims.routes');
 const healthRoutes = require('./routes/health.routes');
 
 function createApp() {
@@ -37,6 +38,7 @@ function createApp() {
   app.use('/api/v1/items', itemsRoutes);
   app.use('/api/v1/matches', matchesRoutes);
   app.use('/api/v1/search', searchRoutes);
+  app.use('/api/v1/claims', claimsRoutes);
 
   app.use(notFoundHandler);
   app.use(errorHandler);
