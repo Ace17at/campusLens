@@ -1,10 +1,11 @@
 const Item = require('../models/Item');
 const Match = require('../models/Match');
 const AppError = require('../utils/AppError');
+const { findAndPersistMatchesForItem } = require('../services/matching.service');
 
 async function getItemMatches(req, res, next) {
   try {
-    const item = await Item.findById(req.params.id).select('_id type moderationStatus');
+    const item = await Item.findById(req.params.id).lean();
     if (!item || item.moderationStatus === 'removed') {
       throw new AppError('Item not found', 404, 'ITEM_NOT_FOUND');
     }
@@ -14,7 +15,7 @@ async function getItemMatches(req, res, next) {
         ? { lostItem: item._id, status: { $ne: 'dismissed' } }
         : { foundItem: item._id, status: { $ne: 'dismissed' } };
 
-    const matches = await Match.find(filter)
+    let matches = await Match.find(filter)
       .sort({ 'scores.total': -1 })
       .populate({
         path: 'lostItem',
@@ -26,6 +27,28 @@ async function getItemMatches(req, res, next) {
         select: '-imageEmbedding -textEmbedding',
         populate: { path: 'reporter', select: 'name role' },
       });
+
+    // If an item had no persisted matches yet (e.g., created while ML was offline), evaluate on demand
+    if (matches.length === 0 && ['open', 'matched'].includes(item.status)) {
+      const anyExisting = await Match.exists(
+        item.type === 'lost' ? { lostItem: item._id } : { foundItem: item._id },
+      );
+      if (!anyExisting) {
+        await findAndPersistMatchesForItem(item).catch(() => {});
+        matches = await Match.find(filter)
+          .sort({ 'scores.total': -1 })
+          .populate({
+            path: 'lostItem',
+            select: '-imageEmbedding -textEmbedding',
+            populate: { path: 'reporter', select: 'name role' },
+          })
+          .populate({
+            path: 'foundItem',
+            select: '-imageEmbedding -textEmbedding',
+            populate: { path: 'reporter', select: 'name role' },
+          });
+      }
+    }
 
     res.status(200).json({ matches });
   } catch (err) {

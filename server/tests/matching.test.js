@@ -188,4 +188,40 @@ describe('Hybrid Matching & Natural-Language Search (Phase 4)', () => {
     const afterDismiss = await request(app).get(`/api/v1/items/${lostRes.body.item._id}/matches`);
     expect(afterDismiss.body.matches).toHaveLength(0);
   });
+
+  test('falls back to lexical matching when ML service is offline and embeddings are empty', async () => {
+    jest.spyOn(global, 'fetch').mockRejectedValue(new Error('ML offline'));
+
+    const foundRes = await request(app)
+      .post('/api/v1/items')
+      .set('Authorization', `Bearer ${tokenB}`)
+      .send({
+        type: 'found',
+        title: 'Black leather wallet with gold clasp',
+        description: 'Found near main library quiet study desk',
+        category: 'wallet',
+        colors: ['black', 'gold'],
+        zone: 'Main Library',
+      });
+    expect(foundRes.status).toBe(201);
+    expect(foundRes.body.item.embeddingStatus).toBe('failed');
+
+    const lostRes = await request(app)
+      .post('/api/v1/items')
+      .set('Authorization', `Bearer ${tokenA}`)
+      .send({
+        type: 'lost',
+        title: 'Black leather wallet with gold clasp',
+        description: 'Lost near main library quiet study desk',
+        category: 'wallet',
+        colors: ['black', 'gold'],
+        zone: 'Main Library',
+      });
+    expect(lostRes.status).toBe(201);
+
+    const matchesRes = await request(app).get(`/api/v1/items/${lostRes.body.item._id}/matches`);
+    expect(matchesRes.status).toBe(200);
+    expect(matchesRes.body.matches).toHaveLength(1);
+    expect(matchesRes.body.matches[0].tier).toBe('strong');
+  });
 });

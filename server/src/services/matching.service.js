@@ -4,6 +4,37 @@ const { env } = require('../config/env');
 const { logger } = require('../utils/logger');
 const { notifyUser } = require('./notifications.service');
 
+const STOP_WORDS = new Set([
+  'a', 'an', 'the', 'is', 'are', 'was', 'were', 'in', 'on', 'at', 'by', 'for',
+  'of', 'to', 'with', 'and', 'or', 'near', 'from', 'my', 'found', 'lost', 'item',
+]);
+
+function tokenize(text) {
+  return String(text || '')
+    .toLowerCase()
+    .replace(/[^a-z0-9\s]/g, ' ')
+    .split(/\s+/)
+    .filter((w) => w.length >= 2 && !STOP_WORDS.has(w));
+}
+
+function lexicalTextSimilarity(textA, textB) {
+  const aTokens = new Set(tokenize(textA));
+  const bTokens = new Set(tokenize(textB));
+  if (aTokens.size === 0 || bTokens.size === 0) return 0;
+
+  let intersection = 0;
+  for (const t of aTokens) {
+    if (bTokens.has(t)) intersection += 1;
+  }
+  if (intersection === 0) return 0;
+
+  // Blend Jaccard and Dice so partial descriptions score realistically in [0, 1]
+  const union = aTokens.size + bTokens.size - intersection;
+  const jaccard = intersection / union;
+  const dice = (2 * intersection) / (aTokens.size + bTokens.size);
+  return Math.min(1, 0.4 * jaccard + 0.6 * dice);
+}
+
 function cosineSimilarity(vecA, vecB) {
   if (!Array.isArray(vecA) || !Array.isArray(vecB) || vecA.length === 0 || vecA.length !== vecB.length) {
     return 0;
@@ -98,7 +129,10 @@ function scoreItemPair(itemA, itemB) {
     itemB.textEmbedding.length > 0;
   const textSim = hasBothText
     ? Math.max(0, Math.min(1, cosineSimilarity(itemA.textEmbedding, itemB.textEmbedding)))
-    : 0;
+    : lexicalTextSimilarity(
+        `${itemA.title} ${itemA.description} ${(itemA.colors || []).join(' ')}`,
+        `${itemB.title} ${itemB.description} ${(itemB.colors || []).join(' ')}`,
+      );
 
   const categoryMatch =
     itemA.category &&
@@ -199,7 +233,18 @@ async function retrieveOppositeCandidates(sourceItem, limit = 20) {
     (!sourceItem.imageEmbedding || sourceItem.imageEmbedding.length === 0) &&
     (!sourceItem.textEmbedding || sourceItem.textEmbedding.length === 0)
   ) {
-    return pool.slice(0, limit);
+    const srcText = `${sourceItem.title} ${sourceItem.description} ${(sourceItem.colors || []).join(' ')}`;
+    return pool
+      .map((candidate) => ({
+        candidate,
+        lex: lexicalTextSimilarity(
+          srcText,
+          `${candidate.title} ${candidate.description} ${(candidate.colors || []).join(' ')}`,
+        ),
+      }))
+      .sort((a, b) => b.lex - a.lex)
+      .slice(0, limit)
+      .map((entry) => entry.candidate);
   }
 
   const ranked = pool
@@ -291,6 +336,7 @@ async function findAndPersistMatchesForItem(sourceItem) {
 
 module.exports = {
   cosineSimilarity,
+  lexicalTextSimilarity,
   rescaleSimilarity,
   computeHybridScore,
   scoreItemPair,

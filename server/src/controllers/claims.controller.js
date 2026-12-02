@@ -6,7 +6,7 @@ const AppError = require('../utils/AppError');
 const { env } = require('../config/env');
 const { logger } = require('../utils/logger');
 const mlClient = require('../services/mlClient.service');
-const { cosineSimilarity } = require('../services/matching.service');
+const { cosineSimilarity, lexicalTextSimilarity } = require('../services/matching.service');
 const { notifyUser } = require('../services/notifications.service');
 
 const createClaimSchema = z.object({
@@ -61,16 +61,21 @@ async function submitClaim(req, res, next) {
       try {
         similarity = await mlClient.similarityText(item.hiddenDetail, answer);
       } catch (err) {
-        logger.warn({ err: err.message }, 'ML similarityText failed; checking cached embedding');
+        logger.warn({ err: err.message }, 'ML similarityText failed; using fallback scoring');
+        let resolved = false;
         if (Array.isArray(item.hiddenDetailEmbedding) && item.hiddenDetailEmbedding.length > 0) {
           try {
             const ansVecRes = await mlClient.embedText(answer, 'text');
             if (Array.isArray(ansVecRes.embedding)) {
               similarity = cosineSimilarity(item.hiddenDetailEmbedding, ansVecRes.embedding);
+              resolved = true;
             }
           } catch {
-            similarity = 0;
+            resolved = false;
           }
+        }
+        if (!resolved) {
+          similarity = lexicalTextSimilarity(item.hiddenDetail, answer);
         }
       }
       similarity = Number(Math.max(0, Math.min(1, similarity)).toFixed(4));
