@@ -2,6 +2,7 @@ const cron = require('node-cron');
 const Item = require('../models/Item');
 const mlClient = require('../services/mlClient.service');
 const storage = require('../services/storage.service');
+const { findAndPersistMatchesForItem } = require('../services/matching.service');
 const { logger } = require('../utils/logger');
 
 async function retryPendingEmbeddings(limit = 20) {
@@ -54,6 +55,7 @@ async function retryPendingEmbeddings(limit = 20) {
       if (ok) {
         item.embeddingStatus = 'ready';
         await item.save();
+        await findAndPersistMatchesForItem(item).catch(() => {});
         updatedCount += 1;
       }
     } catch (err) {

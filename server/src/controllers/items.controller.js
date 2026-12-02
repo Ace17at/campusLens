@@ -5,6 +5,7 @@ const { env } = require('../config/env');
 const { logger } = require('../utils/logger');
 const storage = require('../services/storage.service');
 const mlClient = require('../services/mlClient.service');
+const { findAndPersistMatchesForItem } = require('../services/matching.service');
 
 const VALID_CATEGORIES = [
   'electronics',
@@ -213,11 +214,16 @@ async function createItem(req, res, next) {
       expiresAt,
     });
 
+    const matches = await findAndPersistMatchesForItem(item).catch((err) => {
+      logger.warn({ err: err.message }, 'Initial matching failed gracefully');
+      return [];
+    });
+
     const publicItem = await Item.findById(item._id)
       .select('-imageEmbedding -textEmbedding')
       .populate('reporter', 'name email role');
 
-    res.status(201).json({ item: publicItem });
+    res.status(201).json({ item: publicItem, matchCount: matches.length });
   } catch (err) {
     next(err);
   }

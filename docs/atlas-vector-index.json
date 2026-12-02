@@ -1,0 +1,57 @@
+{
+  "collection": "items",
+  "indexes": [
+    {
+      "name": "image_embedding_index",
+      "type": "vectorSearch",
+      "definition": {
+        "fields": [
+          {
+            "type": "vector",
+            "path": "imageEmbedding",
+            "numDimensions": 512,
+            "similarity": "cosine"
+          },
+          {
+            "type": "filter",
+            "path": "type"
+          },
+          {
+            "type": "filter",
+            "path": "status"
+          },
+          {
+            "type": "filter",
+            "path": "moderationStatus"
+          }
+        ]
+      }
+    },
+    {
+      "name": "text_embedding_index",
+      "type": "vectorSearch",
+      "definition": {
+        "fields": [
+          {
+            "type": "vector",
+            "path": "textEmbedding",
+            "numDimensions": 384,
+            "similarity": "cosine"
+          },
+          {
+            "type": "filter",
+            "path": "type"
+          },
+          {
+            "type": "filter",
+            "path": "status"
+          },
+          {
+            "type": "filter",
+            "path": "moderationStatus"
+          }
+        ]
+      }
+    }
+  ]
+}
