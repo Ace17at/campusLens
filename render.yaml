@@ -1,0 +1,58 @@
+services:
+  - type: web
+    name: campuslens-api
+    runtime: node
+    plan: free
+    rootDir: server
+    buildCommand: npm ci
+    startCommand: npm start
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: PORT
+        value: "10000"
+      - key: TRUST_PROXY
+        value: "true"
+      - key: USE_ATLAS_VECTOR_SEARCH
+        value: "true"
+      - key: CLIENT_URL
+        sync: false
+      - key: MONGODB_URI
+        sync: false
+      - key: JWT_ACCESS_SECRET
+        generateValue: true
+      - key: JWT_REFRESH_SECRET
+        generateValue: true
+      - key: ML_SERVICE_URL
+        sync: false
+      - key: ML_API_KEY
+        sync: false
+      - key: CLOUDINARY_CLOUD_NAME
+        sync: false
+      - key: CLOUDINARY_API_KEY
+        sync: false
+      - key: CLOUDINARY_API_SECRET
+        sync: false
+      - key: MATCH_WEIGHT_IMAGE
+        value: "0.55"
+      - key: MATCH_WEIGHT_TEXT
+        value: "0.30"
+      - key: MATCH_WEIGHT_CATEGORY
+        value: "0.10"
+      - key: MATCH_WEIGHT_ZONE
+        value: "0.05"
+      - key: CLIP_SIM_MIN
+        value: "0.65"
+      - key: CLIP_SIM_MAX
+        value: "0.98"
+      - key: MATCH_STRONG_THRESHOLD
+        value: "0.70"
+      - key: MATCH_POSSIBLE_THRESHOLD
+        value: "0.55"
+      - key: CLAIM_SIMILARITY_THRESHOLD
+        value: "0.60"
+      - key: CLAIM_MAX_ATTEMPTS
+        value: "3"
+      - key: ITEM_EXPIRY_DAYS
+        value: "30"
