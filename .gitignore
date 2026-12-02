@@ -1,0 +1,37 @@
+# Environment files & secrets
+.env
+.env.*
+!.env.example
+*.local
+
+# Dependencies
+node_modules/
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+
+# Builds & caches
+dist/
+build/
+coverage/
+.vite/
+*.tsbuildinfo
+
+# Logs & runtime uploads
+logs/
+*.log
+npm-debug.log*
+server/uploads/
+!server/uploads/.gitkeep
+ml-service/.cache/
+
+# OS & editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.swp
+*.swo
