@@ -187,3 +187,13 @@ def test_503_when_models_unavailable(client: TestClient):
     finally:
         registry.ready = prev_ready
         registry.load_error = prev_err
+
+
+def test_rejects_oversized_image_upload(client: TestClient):
+    oversized = b"0" * (5 * 1024 * 1024 + 10)
+    res = client.post(
+        "/analyze/image",
+        headers=HEADERS,
+        files={"file": ("huge.png", oversized, "image/png")},
+    )
+    assert res.status_code == 413

@@ -45,7 +45,44 @@ const EXT_MAP = {
   'image/gif': 'gif',
 };
 
+function isValidImageBuffer(buffer) {
+  if (!Buffer.isBuffer(buffer) || buffer.length < 12) return false;
+  // JPEG: FF D8 FF
+  if (buffer[0] === 0xff && buffer[1] === 0xd8 && buffer[2] === 0xff) return true;
+  // PNG: 89 50 4E 47 0D 0A 1A 0A
+  if (
+    buffer[0] === 0x89 &&
+    buffer[1] === 0x50 &&
+    buffer[2] === 0x4e &&
+    buffer[3] === 0x47 &&
+    buffer[4] === 0x0d &&
+    buffer[5] === 0x0a &&
+    buffer[6] === 0x1a &&
+    buffer[7] === 0x0a
+  ) {
+    return true;
+  }
+  // GIF: GIF87a or GIF89a
+  const header6 = buffer.subarray(0, 6).toString('ascii');
+  if (header6 === 'GIF87a' || header6 === 'GIF89a') return true;
+  // WebP: RIFF....WEBP
+  if (
+    buffer.subarray(0, 4).toString('ascii') === 'RIFF' &&
+    buffer.subarray(8, 12).toString('ascii') === 'WEBP'
+  ) {
+    return true;
+  }
+  return false;
+}
+
 async function uploadBuffer(buffer, mimetype = 'image/png') {
+  if (!isValidImageBuffer(buffer)) {
+    throw new AppError(
+      'File content does not match a valid image signature',
+      400,
+      'INVALID_IMAGE_SIGNATURE',
+    );
+  }
   if (env.hasCloudinary) {
     return new Promise((resolve, reject) => {
       const stream = cloudinary.uploader.upload_stream(
@@ -110,6 +147,7 @@ module.exports = {
     { name: 'image', maxCount: 1 },
     { name: 'file', maxCount: 1 },
   ]),
+  isValidImageBuffer,
   uploadBuffer,
   deleteImage,
   readImageBytes,

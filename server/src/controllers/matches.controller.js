@@ -19,12 +19,12 @@ async function getItemMatches(req, res, next) {
       .populate({
         path: 'lostItem',
         select: '-imageEmbedding -textEmbedding',
-        populate: { path: 'reporter', select: 'name email role' },
+        populate: { path: 'reporter', select: 'name role' },
       })
       .populate({
         path: 'foundItem',
         select: '-imageEmbedding -textEmbedding',
-        populate: { path: 'reporter', select: 'name email role' },
+        populate: { path: 'reporter', select: 'name role' },
       });
 
     res.status(200).json({ matches });

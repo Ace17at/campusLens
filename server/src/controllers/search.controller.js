@@ -76,7 +76,7 @@ async function searchItems(req, res, next) {
       const [items, total] = await Promise.all([
         Item.find(filter)
           .select('-imageEmbedding -textEmbedding')
-          .populate('reporter', 'name email role')
+          .populate('reporter', 'name role')
           .sort({ createdAt: -1 })
           .skip(skip)
           .limit(parsed.limit),
@@ -133,7 +133,7 @@ async function searchItems(req, res, next) {
 
     if (!candidates) {
       candidates = await Item.find(filter)
-        .populate('reporter', 'name email role')
+        .populate('reporter', 'name role')
         .sort({ createdAt: -1 })
         .limit(300)
         .lean();

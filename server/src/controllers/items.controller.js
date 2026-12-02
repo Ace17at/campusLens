@@ -79,6 +79,9 @@ async function analyzeImage(req, res, next) {
     if (!file) {
       throw new AppError('Image file is required', 400, 'MISSING_IMAGE');
     }
+    if (!storage.isValidImageBuffer(file.buffer)) {
+      throw new AppError('Invalid or corrupted image file signature', 400, 'INVALID_IMAGE_SIGNATURE');
+    }
 
     try {
       const analysis = await mlClient.analyzeImage(
@@ -109,6 +112,16 @@ async function createItem(req, res, next) {
   try {
     const parsed = createItemSchema.parse(req.body);
     const files = Array.isArray(req.files) ? req.files : [];
+
+    for (const file of files) {
+      if (!storage.isValidImageBuffer(file.buffer)) {
+        throw new AppError(
+          'Uploaded file does not match a valid image signature',
+          400,
+          'INVALID_IMAGE_SIGNATURE',
+        );
+      }
+    }
 
     let imageEmbedding = [];
     let textEmbedding = [];
@@ -221,7 +234,7 @@ async function createItem(req, res, next) {
 
     const publicItem = await Item.findById(item._id)
       .select('-imageEmbedding -textEmbedding')
-      .populate('reporter', 'name email role');
+      .populate('reporter', 'name role');
 
     res.status(201).json({ item: publicItem, matchCount: matches.length });
   } catch (err) {
@@ -258,7 +271,7 @@ async function listItems(req, res, next) {
     const [items, total] = await Promise.all([
       Item.find(filter)
         .select('-imageEmbedding -textEmbedding')
-        .populate('reporter', 'name email role')
+        .populate('reporter', 'name role')
         .sort({ createdAt: -1 })
         .skip(skip)
         .limit(query.limit),
@@ -283,7 +296,7 @@ async function getItemById(req, res, next) {
   try {
     const item = await Item.findById(req.params.id)
       .select('-imageEmbedding -textEmbedding')
-      .populate('reporter', 'name email role');
+      .populate('reporter', 'name role');
 
     if (!item || item.moderationStatus === 'removed') {
       throw new AppError('Item not found', 404, 'ITEM_NOT_FOUND');
@@ -335,7 +348,7 @@ async function updateItem(req, res, next) {
     await item.save();
     const clean = await Item.findById(item._id)
       .select('-imageEmbedding -textEmbedding')
-      .populate('reporter', 'name email role');
+      .populate('reporter', 'name role');
 
     res.status(200).json({ item: clean });
   } catch (err) {

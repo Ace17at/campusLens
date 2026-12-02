@@ -179,4 +179,39 @@ describe('Items, Image Quality Gate, and ML Client (Phase 3)', () => {
     expect(refreshed.embeddingStatus).toBe('ready');
     expect(refreshed.textEmbedding).toHaveLength(384);
   });
+
+  test('rejects spoofed image signatures and omits reporter email on public item routes', async () => {
+    const fakePng = Buffer.from('<script>alert(1)</script>not-a-real-png');
+    const badRes = await request(app)
+      .post('/api/v1/items/analyze-image')
+      .set('Authorization', `Bearer ${token}`)
+      .attach('image', fakePng, { filename: 'xss.png', contentType: 'image/png' });
+    expect(badRes.status).toBe(400);
+    expect(badRes.body.error.code).toBe('INVALID_IMAGE_SIGNATURE');
+
+    jest.spyOn(global, 'fetch').mockResolvedValue({
+      ok: true,
+      json: async () => ({ embedding: makeVector(384, 0.05), dim: 384 }),
+    });
+    const created = await request(app)
+      .post('/api/v1/items')
+      .set('Authorization', `Bearer ${token}`)
+      .send({
+        type: 'lost',
+        title: 'Silver campus keys',
+        description: 'Dropped near science hall stairs',
+        category: 'keys',
+        zone: 'Science Hall',
+      });
+    expect(created.status).toBe(201);
+
+    const listRes = await request(app).get('/api/v1/items');
+    expect(listRes.status).toBe(200);
+    expect(listRes.body.items[0].reporter.name).toBe('Item Tester');
+    expect(listRes.body.items[0].reporter.email).toBeUndefined();
+
+    const detailRes = await request(app).get(`/api/v1/items/${created.body.item._id}`);
+    expect(detailRes.status).toBe(200);
+    expect(detailRes.body.item.reporter.email).toBeUndefined();
+  });
 });

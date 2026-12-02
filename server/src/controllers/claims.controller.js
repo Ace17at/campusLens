@@ -101,9 +101,9 @@ async function submitClaim(req, res, next) {
       .populate({
         path: 'item',
         select: '-imageEmbedding -textEmbedding',
-        populate: { path: 'reporter', select: 'name email role' },
+        populate: { path: 'reporter', select: 'name role' },
       })
-      .populate('claimant', 'name email role');
+      .populate('claimant', 'name role');
 
     await notifyUser({
       userId: item.reporter,
@@ -150,9 +150,9 @@ async function listMyClaims(req, res, next) {
       .populate({
         path: 'item',
         select: '-imageEmbedding -textEmbedding',
-        populate: { path: 'reporter', select: 'name email role' },
+        populate: { path: 'reporter', select: 'name role' },
       })
-      .populate('claimant', 'name email role');
+      .populate('claimant', 'name role');
 
     return res.status(200).json({ claims });
   } catch (err) {
